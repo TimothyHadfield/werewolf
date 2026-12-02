@@ -770,7 +770,9 @@
     return best;
   }
 
-  const FAKE_CLAIM_PCT = 20;
+  // Arena-tuned 2026-12-01 (tests/arena.js): 20 -> 6 raises smart wolves' win rate clearly while
+  // still keeping a wolf-first claim in some games, so "the second claimer is the wolf" stays unsafe.
+  const FAKE_CLAIM_PCT = 6;
   function botAction(g, seat, rng, level) {
     level = level || g.players[seat].level || "normal";
     const me = g.players[seat];

@@ -1,1 +1,1 @@
-window.WW_BUILD = "build 2026-11-27.0209";
+window.WW_BUILD = "build 2026-12-02.2111";
