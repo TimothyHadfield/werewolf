@@ -56,7 +56,7 @@
     out.undo = out.game && Array.isArray(s.undo) ? s.undo.filter((g) => okGame(g, "table")) : [];
     out.cpuUndo = out.cpu && Array.isArray(s.cpuUndo) ? s.cpuUndo.filter((g) => okGame(g, "seats")).slice(-30) : [];
     const m = obj(s.cpuMeta) ? s.cpuMeta : null;
-    out.cpuMeta = out.cpu && m ? { helped: !!m.helped, daily: typeof m.daily === "string" ? m.daily : null, tutorial: !!m.tutorial, recorded: !!m.recorded, moved: !!m.moved } : null;
+    out.cpuMeta = out.cpu && m ? { helped: !!m.helped, daily: typeof m.daily === "string" ? m.daily : null, tutorial: !!m.tutorial, recorded: !!m.recorded, moved: !!m.moved, id: typeof m.id === "number" ? m.id : null, fresh: !!m.fresh } : null;
     out.online = obj(s.online) && typeof s.online.code === "string" && /^[A-Z0-9]{5}$/.test(s.online.code) ? { code: s.online.code } : null;
     return out;
   }
@@ -346,7 +346,7 @@
     const rolesCol = '<section class="col' + (step !== 2 ? " step-hidden" : "") + '"><div class="col-body">' +
       '<p class="label"><span class="grow">Roles · ' + esc(RS_NAME()) + "</span>" + '<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:600">Village wins</span>' + q("balance") + "</p>" +
       '<div class="setup-list">' + opts + "</div>" + customUI + "</div>" +
-      '<div class="col-foot"><button class="btn primary big" data-act="startGame">' + (onl ? "Create room" : cpu ? "Deal me in" : "Deal cards") + "</button></div></section>";
+      '<div class="col-foot">' + (ui.setupMode === "cpu" && PF() ? PF().challengeHTML() : "") + '<button class="btn primary big" data-act="startGame">' + (onl ? "Create room" : cpu ? "Deal me in" : "Deal cards") + "</button></div></section>";
     return topbar(onl ? "New online room" : cpu ? "Play vs computer" : "Table game", "", backBtn(step === 2 ? "setupBack" : onl ? "back" : "home"), gearBtn) +
       '<div class="main"><div class="setup">' + playersCol + rolesCol + "</div></div>";
   }
@@ -387,10 +387,10 @@
     return renderDay(g);
   }
   function gameTop(g, title, sub) {
-    const cpuUndo = ui.mode === "cpu" && !(S.cpuMeta && S.cpuMeta.daily);
+    const cpuUndo = ui.mode === "cpu" && !(S.cpuMeta && S.cpuMeta.daily) && !isChal();
     const canUndo = ui.mode === "table" ? S.undo.length > 0 && g.phase !== "night" && g.phase !== "reveal" : cpuUndo && S.cpuUndo.length > 0 && !g.winner;
     const left = '<button class="icon-btn" data-act="home" aria-label="Menu">' + IC.back + "</button>";
-    const right = (ui.mode === "table" || cpuUndo ?'<button class="icon-btn" data-act="undo" aria-label="Undo" ' + (canUndo ? "" : "disabled") + ">" + IC.undo + "</button>" : "") + gearBtn;
+    const right = (isChal() ? PF().markHTML() : "") + (ui.mode === "table" || cpuUndo ?'<button class="icon-btn" data-act="undo" aria-label="Undo" ' + (canUndo ? "" : "disabled") + ">" + IC.undo + "</button>" : "") + gearBtn;
     return topbar(title, sub, left, right);
   }
   function gameShell(g, title, sub, mainHtml, opts) {
@@ -916,7 +916,8 @@
     const cpu = SEATED();
     const seat = cpu ? ME() : null;
     const me = cpu ? g.players[seat] : null;
-    const od = tableOdds(g, seat);
+    const chal = isChal(); // a challenge game: no wolf odds, no hints
+    const od = chal ? {} : tableOdds(g, seat);
     const alive = g.players.filter((p) => p.alive).length;
     // news card
     let news = "";
@@ -925,7 +926,7 @@
     const stats = '<div class="stat-line"><span>Alive <b>' + alive + "</b></span><span>" + esc(TH().wolves) + " left <b>" + wolvesLeftText(g) + "</b></span>" +
       (cpu ? "<span>You: <b class=\"" + (me.role === "wolf" ? "tagw" : "tagg") + "\">" + esc(RN(me.role)) + "</b>" + (me.alive ? "" : " (dead)") + "</span>" : "") +
       (!cpu && g.phase === "day" && S.settings.timer ? timerChip(g) : "") +
-      '<span style="margin-left:auto">Wolf odds ' + q("odds") + "</span></div>";
+      (chal ? "" : '<span style="margin-left:auto">Wolf odds ' + q("odds") + "</span>") + "</div>";
     // hunter pending
     const hunter = g.pendingHunters[0];
     let main = "";
@@ -949,7 +950,7 @@
         ids = me.alive && myVote == null ? g.players.filter((p) => p.alive && p.id !== seat).map((p) => p.id) : [];
         main += claimsHtml;
         const pend = pendingOf(g).length;
-        const hintBtn = me.alive ? '<button class="btn" style="flex:0 0 auto" data-act="hint">Hint</button>' : "";
+        const hintBtn = me.alive && !chal ? '<button class="btn" style="flex:0 0 auto" data-act="hint">Hint</button>' : "";
         if (me.alive && myVote == null) foot = hintBtn + '<button class="btn" data-act="cpuClaim">Claim</button><button class="btn" data-act="cpuSkip">Skip</button><button class="btn warm" data-act="cpuVote" ' + (ui.sel == null ? "disabled" : "") + ">Vote" + (ui.sel != null ? " " + esc(g.players[ui.sel].name) : "") + "</button>";
         else foot = hintBtn + '<div class="muted" style="flex:1;text-align:center;padding:10px">' + (me.alive ? "You voted. " : "") + "Votes in: " + (alive - pend) + " of " + alive + "</div>";
         void voted;
@@ -1183,7 +1184,7 @@
         const txt = r.role ? RN(r.role) : r.wolf ? aWolf() : "not " + aWolf();
         return { center: '<div class="result-card ' + (r.wolf ? "bad" : "good") + '"><span class="muted">' + esc(t.name) + " is</span><b>" + esc(txt) + "</b></div>", ids: [], opts: {}, foot: '<button class="btn primary big" data-act="cpuDone">Close eyes</button>' };
       }
-      return { center: "", ids: W.validTargets(g, "seer"), opts: { sel: ui.sel }, foot: '<button class="btn" style="flex:0 0 auto" data-act="hint">Hint</button><button class="btn primary big" data-act="cpuPick" ' + (ui.sel == null ? "disabled" : "") + ">Check</button>" };
+      return { center: "", ids: W.validTargets(g, "seer"), opts: { sel: ui.sel }, foot: (isChal() ? "" : '<button class="btn" style="flex:0 0 auto" data-act="hint">Hint</button>') + '<button class="btn primary big" data-act="cpuPick" ' + (ui.sel == null ? "disabled" : "") + ">Check</button>" };
     }
     if (step === "witch") {
       const victim = N.wolf != null ? g.players[N.wolf] : null;
@@ -1442,7 +1443,7 @@
     g.players.forEach((p) => { if (p.id) p.level = level; });
     S.cpu = g;
     S.cpuUndo = [];
-    S.cpuMeta = { helped: false, daily: kind === "daily" ? P.daily.date() : null, tutorial: kind === "tutorial", recorded: false, moved: false };
+    S.cpuMeta = { helped: false, daily: kind === "daily" ? P.daily.date() : null, tutorial: kind === "tutorial", recorded: false, moved: false, id: Date.now(), fresh: true };
     if (CO()) CO().closeOffer();
     if (tour) { if (kind === "tutorial") { tour.reset(); tour.start(); } else tour.stop(); }
     ui.mode = "cpu"; ui.view = "game"; ui.tab = "play"; ui.sel = null;
@@ -1469,17 +1470,44 @@
     try {
       const r = WP.result(g, 0, m);
       if (r.daily && m.daily !== P.daily.date()) r.daily = false; // a Daily finished after midnight counts as a normal game
+      r.log = Object.assign(WP.details(g, 0), { abort: !g.winner });
       P.recordResult(r);
     } catch (e) { /* stats never break the game */ }
   }
-  function abandonCpu() { if (S.cpu && !S.cpu.winner) recordCpu(); }
+  function abandonCpu() { if (!S.cpu || S.cpu.winner) return; recordCpu(); if (PF() && !(S.cpuMeta && S.cpuMeta.recorded)) PF().abandon(); }
+  // The game log (kit 2.0) follows the table: opens the record, or carries it on after a reload (repeats are ignored)
+  const isChal = () => !!(PF() && ui.mode === "cpu" && S.cpu && S.cpuMeta && !S.cpuMeta.tutorial && PF().isChallenge());
+  // a new game over a challenge game says what it costs first: true = it asked, and then() runs on yes
+  function chalAsk(then) {
+    const o = PF() && PF().openGame("g");
+    if (!o || !o.c) return false;
+    PF().confirmQuit("g").then((y) => { if (y) then(); });
+    return true;
+  }
+  function logSync() {
+    const P = PF(); if (!P) return;
+    try {
+      const sn = ui.osnap, og = ui.og;
+      if (!S.online) P.settle(false, "online");
+      if (ui.mode === "online" && sn && og && sn.mySeat >= 0 && (sn.status === "playing" || sn.status === "finished")) {
+        const role = og.players[sn.mySeat].role;
+        if (!og.winner) P.begin({ slot: "online", key: sn.code, mode: "online", players: og.players.length, variant: WP.variantOf(role), opp: (sn.seats || []).filter((q) => q.kind === "computer").map(() => botLevel(og)) });
+        else if (P.openGame("online")) P.recordResult({ mode: "online", level: null, won: WP.result(og, sn.mySeat).won, log: Object.assign(WP.details(og, sn.mySeat), { slot: "online" }) });
+      }
+      const g = S.cpu, m = S.cpuMeta;
+      if (!g || !m || m.tutorial) { P.settle(false); return; }
+      if (m.recorded || g.winner) return;
+      const lv = botLevel(g);
+      P.begin({ key: String(m.id || "s" + g.seed), mode: "computer", level: lv, players: g.players.length, variant: WP.variantOf(g.players[0].role), opp: Array(g.players.length - 1).fill(lv), daily: !!m.daily, challenge: m.fresh ? undefined : false });
+    } catch (e) { /* stats never break the game */ }
+  }
   function dailyDone() { try { return !!(PF() && PF().daily.played()); } catch (e) { return false; } }
   function startDaily() {
     if (!PF()) return;
     if (PF().isOpen()) PF().closePanel();
     if (dailyDone()) { toast("Today's Daily is done. A new one comes tomorrow."); return; }
-    closeSheet(); leaveGame();
-    startCpu("daily");
+    const go = () => { closeSheet(); leaveGame(); startCpu("daily"); };
+    if (!chalAsk(go)) go();
   }
   function openStats() {
     if (!PF()) return;
@@ -1496,8 +1524,8 @@
   }
   function startTutorial() {
     if (S.cpu && !S.cpu.winner && !(S.cpuMeta && S.cpuMeta.tutorial) && S.cpuMeta && S.cpuMeta.moved) { toast("Finish or leave your game vs computer first."); return; }
-    closeSheet(); leaveGame();
-    startCpu("tutorial");
+    const go = () => { closeSheet(); leaveGame(); startCpu("tutorial"); };
+    if (!chalAsk(go)) go();
   }
   function offerTutorial() {
     const C = CO();
@@ -1562,7 +1590,7 @@
         if (W.setupSize(nc) > n || W.setupProblem(nc, n)) { oops(W.setupProblem(nc, n) || "No room"); return; }
         S.custom[n] = nc; save(); render(); return;
       }
-      case "startGame": if (ui.setupMode === "cpu") startCpu(); else if (ui.setupMode === "online") createRoom(); else startTable(); return;
+      case "startGame": if (ui.setupMode === "cpu") { if (!chalAsk(() => startCpu())) startCpu(); } else if (ui.setupMode === "online") createRoom(); else startTable(); return;
 
       // --- table deal
       case "flip": if (!ui.dealOpen) {
@@ -1638,7 +1666,7 @@
       case "tutorial": startTutorial(); return;
       case "undo": {
         if (ui.mode === "cpu") {
-          if (!S.cpuUndo.length || (S.cpuMeta && S.cpuMeta.daily)) return;
+          if (!S.cpuUndo.length || (S.cpuMeta && S.cpuMeta.daily) || isChal()) return;
           leaveGame();
           S.cpu = S.cpuUndo.pop(); if (S.cpuMeta) S.cpuMeta.helped = true;
           ui.sel = null; ui.fxSkip = true; save(); render(); pump(); return;
@@ -1712,6 +1740,7 @@
   // Hook: whenever the table game sits at night with no step armed, arm it.
   const _render = render;
   render = function () {
+    logSync();
     const fxEv = fxDiff();
     _render();
     try { afterDraw(); } catch (e) { /* the table look never breaks the game */ }
@@ -1740,6 +1769,7 @@
   ui.hd = 0; ui.popSkip = 0;
   function syncHistory() {
     if (!window.history || !history.pushState) return;
+    if (ui.popSkip) return; // a step back is still on its way (it lands by itself, then this runs again): pushing now would land one too far back
     const d = screenDepth();
     try {
       while (ui.hd < d) { ui.hd++; history.pushState({ ww: ui.hd }, ""); }
@@ -1747,7 +1777,7 @@
     } catch (e) { /* history blocked: Back simply leaves, as before */ }
   }
   window.addEventListener("popstate", () => {
-    if (ui.popSkip) { ui.popSkip--; return; }
+    if (ui.popSkip) { ui.popSkip--; syncHistory(); return; }
     ui.hd = Math.max(0, ui.hd - 1);
     if (CO() && CO().rulesOpen()) { CO().closeRules(); return; }
     if (PF() && PF().isOpen()) { PF().closePanel(); return; }
@@ -1794,6 +1824,7 @@
     ui.osnap = snap;
     ui.og = snap && snap.pub ? window.WWOnline.mergeView(snap.pub, snap.mine) : null;
     if (snap && snap.code && (snap.status === "lobby" || snap.status === "playing")) { S.online = { code: snap.code }; save(); }
+    if (snap && snap.status === "closed" && PF()) PF().cancel("online");
     if (snap && (snap.status === "closed" || snap.status === "left" || snap.status === "none")) {
       if (S.online) { S.online = null; save(); }
       if (ui.mode === "online" && ui.view === "game") { ui.view = "home"; toast(snap.status === "closed" ? "The room was closed." : "You left the room."); render(); }

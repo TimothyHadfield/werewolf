@@ -130,6 +130,8 @@ input[type=text]:focus { outline: none; border-color: var(--accent); }
 .setup .col-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 14px; }
 .setup .col-foot { flex: 0 0 auto; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); display: flex; gap: 8px; align-items: center; }
 .setup .col-foot .btn { flex: 1; }
+.setup .col-foot:has(.pf-chal) { flex-wrap: wrap; }
+.setup .col-foot .pf-chal { flex: 1 0 100%; }
 .setup .col.step-hidden { display: none; }
 @media (min-width: 900px) {
   .setup { grid-template-columns: minmax(320px, 400px) 1fr; max-width: 1180px; margin: 0 auto; width: 100%; }

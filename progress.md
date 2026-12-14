@@ -1,6 +1,7 @@
 # Werewolf / Mafia — progress
 
 ## START HERE
+2026-12-14: **game log + challenge games** (_profile 2.0). `js/wwprofile.js` has LOG/variantOf/details, `js/app.js` logSync/isChal/chalAsk (record key = `cpuMeta.id`; new cpuMeta fields must also be listed in `clean()`). A challenge game hides Undo, Hint and the wolf odds. Online games are now logged (not rated; not tried on a real room); table games are not. Also fixed: Menu after a first game could leave the site (a history step back still under way when the next was added; `syncHistory` now waits). Check: `node tests/challenge-ui.mjs <url>`.
 Read order: this file → `CLAUDE.md` → `docs/rules-check.md` → `docs/ideas.md` → `chat.md` (latest entry).
 Last updated: 2026-11-27, by the fit-pass builder (name plates readable on crowded tables).
 

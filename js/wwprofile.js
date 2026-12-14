@@ -3,7 +3,10 @@
  *
  * What counts: one whole game vs computers. Starting a new game over one you have already moved in
  * counts as a loss. A game where you used Hint or Undo counts as "with help" and isn't rated.
- * The guided first game isn't counted. Online and table games aren't counted.
+ * The guided first game isn't counted. Online games are logged but not rated; table games
+ * aren't counted.
+ *
+ * The game log and challenge games (kit 2.0): LOG, variantOf, details; js/app.js opens and closes the records.
  * Plain script: window.WWProfile in the browser, module.exports in node (tests/profile.test.js). */
 (function (root) {
   "use strict";
@@ -32,17 +35,33 @@
   // Today's Daily game: the same deal for everyone that day. Ultimate rules, you + 7 Normal computers.
   const DAILY = { level: "normal", players: 8, setup: { wolf: 2, seer: 1, doctor: 1, hunter: 1, villager: 3 } };
 
+  const teamOf = (role) => (role === "wolf" || role === "minion" ? "wolves" : role === "tanner" ? "tanner" : "village");
+
+  // ---- the game log: names for the Stats tab and one game's own numbers
+  const LOG = { roundsName: "Days", par: false, note: "No undo, hints or wolf odds. Quitting is a loss.",
+    x: { alive: { name: "Alive at the end", pct: true }, votes: { name: "Your votes that hit a wolf", pct: true }, votesOnMe: { name: "Votes against you", dp: 1 },
+      wolvesOut: { name: "Wolves voted out or killed", dp: 1 }, villageOut: { name: "Villagers voted out", dp: 1 }, seer: { name: "Wolves you found as Seer", dp: 1 } } };
+  const variantOf = (role) => ({ wolves: "Wolf team", tanner: "Tanner", village: "Village" }[teamOf(role)]);
+  /** g: the game once the roles are known (or as you see it); me: your seat */
+  function details(g, me) {
+    const log = g.log || [], wolf = (i) => g.players[i] && g.players[i].role === "wolf";
+    let mine = 0, hit = 0, on = 0, cast = false;
+    log.forEach((e) => { if (!e.ballots) return; cast = true; Object.keys(e.ballots).forEach((s) => { const t = e.ballots[s]; if (t == null) return; if (+s === me) { mine++; if (wolf(t)) hit++; } else if (t === me) on++; }); });
+    return { players: g.players.length, rounds: Math.max(1, g.day || 0),
+      x: { alive: g.players[me].alive ? 1 : 0, votes: mine ? hit / mine : null, votesOnMe: cast ? on : null, wolvesOut: g.players.filter((p) => p.role === "wolf" && !p.alive).length,
+        villageOut: log.filter((e) => e.t === "vote" && teamOf(g.players[e.target].role) === "village").length,
+        seer: g.players[me].role === "seer" ? new Set((g.seerLog || []).filter((r) => r.by === me && wolf(r.target)).map((r) => r.target)).size : null } };
+  }
+
   function init(onDaily) {
     if (!root.Profile) return false;
     root.Profile.init({
       game: "werewolf", levels: LEVELS, achievements: ACH, draws: false,
-      modes: { computer: { name: "vs computer" }, help: { name: "With help" } },
+      modes: { computer: { name: "vs computer" }, help: { name: "With help" }, online: { name: "Online" } }, log: LOG,
       daily: { title: "Daily game", onPlay: () => onDaily && onDaily() },
     });
     return true;
   }
-
-  const teamOf = (role) => (role === "wolf" || role === "minion" ? "wolves" : role === "tanner" ? "tanner" : "village");
 
   /** A finished (or abandoned) game vs computers -> Profile.recordResult input.
    *  g: the engine state; me: your seat; meta: { helped, daily } */
@@ -62,7 +81,7 @@
     return { mode, level, won: w, daily: !!meta.daily, extra };
   }
 
-  const api = { LEVELS, ACH, DAILY, RANK, init, result };
+  const api = { LEVELS, ACH, DAILY, RANK, LOG, variantOf, details, init, result };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.WWProfile = api;
 })(typeof window !== "undefined" ? window : globalThis);
