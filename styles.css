@@ -600,3 +600,6 @@ input[type=text]:focus { outline: none; border-color: var(--accent); }
 .day .day-foot .btn { overflow-wrap: anywhere; padding-left: 6px; padding-right: 6px; }
 @media (max-width: 899px) and (orientation: portrait) { .day .day-foot .btn.warm { flex-grow: 1.5; } }
 @media (max-width: 360px) and (orientation: portrait) { .day .day-foot .btn.warm { flex-grow: 2; } }
+/* Find players (shared online.js): its own full-width line under the code box and Join */
+.join-row { flex-wrap: wrap; }
+.join-row [data-online-find] { flex: 1 0 100%; }
