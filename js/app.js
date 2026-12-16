@@ -1811,7 +1811,7 @@
   function getRoom() {
     if (room) return Promise.resolve(room);
     if (roomLoading) return roomLoading;
-    roomLoading = import("./online.js?v=a3d0418b").then((mod) => {
+    roomLoading = import("./online.js?v=9e5f984d").then((mod) => {
       room = mod.createOnline({ game: window.WWOnline.game, gameId: "werewolf", botDelayMs: Math.round(900 * PACE() * Math.max(FAST, 0.2)) });
       room.on("change", onSnap);
       room.on("error", (m) => { if (m) toast(m); });
@@ -1819,6 +1819,11 @@
     }).catch((e) => { roomLoading = null; throw new Error("Couldn't load online play. Check the connection."); });
     return roomLoading;
   }
+  // "Find players" beside Join; it stays there across re-renders by itself. Only the module loads here
+  // (no network until the list opens or a room is made). "Make a room and wait" opens Create a room.
+  import("./online.js?v=9e5f984d").then((mod) => mod.findPlayers({
+    online: getRoom, code: "#joinCode", join: '[data-act="onJoin"]', create: '[data-act="onCreate"]', after: '[data-act="onJoin"]',
+  })).catch(() => {});
   function onSnap(snap) {
     const prev = ui.og;
     ui.osnap = snap;
@@ -1894,7 +1899,7 @@
   function joinRoom() {
     const inp = document.getElementById("joinCode");
     const code = (inp ? inp.value : "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (code.length !== 5) { oops("Room codes have 5 letters."); return; }
+    if (!/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { oops("Type the room code."); return; }
     ui.osnap = null; ui.og = null; enterOnline();
     getRoom().then((r) => r.joinRoom(code, onlineName()))
       .then((res) => { if (!res.ok) { toast(res.message || "Couldn't join that room."); ui.view = "online"; render(); } })
