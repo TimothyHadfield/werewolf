@@ -95,7 +95,7 @@ Full list with evidence: `scratchpad/edge/werewolf/scenarios.md` (manager sessio
 | Game over | celebrate `win` (table phone: winners' colours) or your own `win`/`lose` (seat games) | confetti in the winning side's colours |
 
 ## Traps
-- **2026-12-30: profile kit 2.4.2** (build 2026-12-30.0843), files swapped only: the phone's Back closes My stats instead of leaving the site. Games between friends aren't wired here, so that part of the kit stays off.
+- **2026-12-30: profile kit 2.4.2 + shared `online.js` a77165e1** (build 2026-12-30.0909; a winner who leaves a finished online game keeps their name), files swapped only: the phone's Back closes My stats instead of leaving the site. Games between friends aren't wired here, so that part of the kit stays off.
 - **2026-12-30: game-pwa kit 1.5.0** (build 2026-12-30.0509): the "New version" check no longer fires on a deploy that didn't happen. A newer server date is only a hint now; the live files must really differ (`js/pwa.js`, `sw.js`, `tools/pwa-check.mjs` copied unchanged).
 - **Kits re-copied 2026-10-28 (sweep, 215ad5d):** game-coach 1.2.0, offer `place: "auto", avoid: ["[data-act=startGame]", "[data-act=setupNext]"]` (it used to cover the phone's "Roles →" button; now 0 overlap at 393x659/320x568/659x393) and game-pwa 1.4.0 (pwa-check 18/18). Headless WebKit on a local python server logs "Load failed / engine.js access control" when a test reloads early; old build too, not on Pages.
 - **Kits re-copied 2026-10-27 (kitfix):** game-coach 1.1.0 wraps the rules tabs itself (the styles.css `.coach-rules .coach-rules-nav` override is now redundant but harmless) and keeps a note beside a tall target readable; game-pwa 1.3.0 (`data-extra`). Copies stay byte-identical to `../_coach` / `../_pwa`.
