@@ -57,7 +57,7 @@
     out.cpuUndo = out.cpu && Array.isArray(s.cpuUndo) ? s.cpuUndo.filter((g) => okGame(g, "seats")).slice(-30) : [];
     const m = obj(s.cpuMeta) ? s.cpuMeta : null;
     out.cpuMeta = out.cpu && m ? { helped: !!m.helped, daily: typeof m.daily === "string" ? m.daily : null, tutorial: !!m.tutorial, recorded: !!m.recorded, moved: !!m.moved, id: typeof m.id === "number" ? m.id : null, fresh: !!m.fresh } : null;
-    out.online = obj(s.online) && typeof s.online.code === "string" && /^[A-Z0-9]{5}$/.test(s.online.code) ? { code: s.online.code } : null;
+    out.online = obj(s.online) && typeof s.online.code === "string" && /^([0-9]{2}|[A-Z0-9]{4,8})$/.test(s.online.code) ? { code: s.online.code } : null;
     return out;
   }
   let S = load();
@@ -1811,7 +1811,7 @@
   function getRoom() {
     if (room) return Promise.resolve(room);
     if (roomLoading) return roomLoading;
-    roomLoading = import("./online.js?v=f6b7aa0c").then((mod) => {
+    roomLoading = import("./online.js?v=7fa634ee").then((mod) => {
       room = mod.createOnline({ game: window.WWOnline.game, gameId: "werewolf", botDelayMs: Math.round(900 * PACE() * Math.max(FAST, 0.2)) });
       room.on("change", onSnap);
       room.on("error", (m) => { if (m) toast(m); });
@@ -1821,7 +1821,7 @@
   }
   // "Find players" beside Join; it stays there across re-renders by itself. Only the module loads here
   // (no network until the list opens or a room is made). "Make a room and wait" opens Create a room.
-  import("./online.js?v=f6b7aa0c").then((mod) => mod.findPlayers({
+  import("./online.js?v=7fa634ee").then((mod) => mod.findPlayers({
     online: getRoom, code: "#joinCode", join: '[data-act="onJoin"]', create: '[data-act="onCreate"]', after: '[data-act="onJoin"]',
   })).catch(() => {});
   function onSnap(snap) {
