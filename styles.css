@@ -543,6 +543,9 @@ input[type=text]:focus { outline: none; border-color: var(--accent); }
 }
 
 /* ---------- My stats button, seat pictures, setup table preview, laptop home (improve pass 10-27) ---------- */
+.home-left { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 4px; z-index: 2; display: flex; align-items: center; gap: 4px; }
+.hub { display: grid; place-items: center; width: 40px; height: 40px; flex: none; }
+.hub img { display: block; width: 28px; height: 28px; border-radius: 7px; }
 .stats-btn { min-height: 40px; padding: 5px 12px 5px 5px; border-radius: 999px; font-size: 14px; gap: 8px; }
 .stats-btn svg { width: 28px; height: 28px; flex: 0 0 auto; }
 .pav { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.22em; margin-right: 3px; }

@@ -284,7 +284,7 @@
     const fan = '<div class="hero-fan wide-only" aria-hidden="true">' + ["seer", "wolf", "villager"].map((r) => '<span class="ww-pc tbl-card">' + art(r, 96) + "</span>").join("") + "</div>";
     return '<div class="home"><div class="stars"></div>' +
       '<div style="position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px">' + gearBtn + "</div>" +
-      (PF() ? '<div style="position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:2">' + statsBtn() + "</div>" : "") +
+      '<div class="home-left"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt="" width="28" height="28"></a>' + (PF() ? statsBtn() : "") + "</div>" +
       '<div class="hero">' + moonArt("moon-big") + "<h1>" + th.title + '</h1><div class="tag">No moderator needed</div>' + fan + "</div>" +
       '<nav class="menu">' + items + "</nav>" +
       '<div class="foot">' + esc(window.WW_BUILD || "") + "</div></div>";
