@@ -61,6 +61,9 @@
     return out;
   }
   let S = load();
+  // the room the online kit still holds: a reload without internet must not lose it
+  const kitRoom = () => { try { const r = JSON.parse(localStorage.getItem("online.werewolf") || "null"); return (r && r.code) || ""; } catch (e) { return ""; } };
+  if (!S.online && kitRoom()) S.online = { code: String(kitRoom()) };
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } }
   let measured = {};
   try { measured = JSON.parse(localStorage.getItem(KEY + ":measured") || "{}") || {}; } catch (e) { measured = {}; }
@@ -1548,7 +1551,7 @@
   function leaveGame() { ui.gen++; window.Narrator.stop(); clearTimeout(pumpTimer); clearInterval(timerInt); if (ui.timer) ui.timer.running = false; }
   function handle(a, el, id) {
     switch (a) {
-      case "home": if (ui.view === "online") { ui.view = "home"; render(); return; } leaveGame(); ui.view = "home"; ui.scrollTop = 0; closeSheet(); render(); return;
+      case "home": if (ui.view === "online") { ui.view = "home"; render(); return; } leaveGame(); ui.scrollTop = 0; if (ui.joining) { leaveRoom(); return; } ui.view = "home"; closeSheet(); render(); return; // (still asking the host: stop asking)
       case "back": ui.view = ui.view === "setup" && ui.setupMode === "online" ? "online" : "home"; render(); return;
       case "settings": settingsSheet(); return;
       case "closeSheet": {
@@ -1811,7 +1814,7 @@
   function getRoom() {
     if (room) return Promise.resolve(room);
     if (roomLoading) return roomLoading;
-    roomLoading = import("./online.js?v=b68202f2").then((mod) => {
+    roomLoading = import("./online.js?v=e980ca45").then((mod) => {
       room = mod.createOnline({ game: window.WWOnline.game, gameId: "werewolf", botDelayMs: Math.round(900 * PACE() * Math.max(FAST, 0.2)) });
       room.on("change", onSnap);
       room.on("error", (m) => { if (m) toast(m); });
@@ -1821,7 +1824,7 @@
   }
   // "Find players" beside Join; it stays there across re-renders by itself. Only the module loads here
   // (no network until the list opens or a room is made). "Make a room and wait" opens Create a room.
-  import("./online.js?v=b68202f2").then((mod) => mod.findPlayers({
+  import("./online.js?v=e980ca45").then((mod) => mod.findPlayers({
     online: getRoom, code: "#joinCode", join: '[data-act="onJoin"]', create: '[data-act="onCreate"]', after: '[data-act="onJoin"]',
   })).catch(() => {});
   function onSnap(snap) {
@@ -1830,6 +1833,7 @@
     ui.og = snap && snap.pub ? window.WWOnline.mergeView(snap.pub, snap.mine) : null;
     if (snap && snap.code && (snap.status === "lobby" || snap.status === "playing")) { S.online = { code: snap.code }; save(); }
     if (snap && snap.status === "closed" && PF()) PF().cancel("online");
+    if (snap && snap.status === "none" && (ui.joining || kitRoom())) return;   // still joining, or no internet: no room yet, not "left"
     if (snap && (snap.status === "closed" || snap.status === "left" || snap.status === "none")) {
       if (S.online) { S.online = null; save(); }
       if (ui.mode === "online" && ui.view === "game") { ui.view = "home"; toast(snap.status === "closed" ? "The room was closed." : "You left the room."); render(); }
@@ -1861,7 +1865,7 @@
   }
   function renderLobby() {
     const snap = ui.osnap;
-    if (!snap || !snap.code) {
+    if (!snap || !snap.code || !snap.seats) {   // (still asking the host: a code, but no seats yet)
       const msg = snap && snap.status === "joining" ? "Joining…" : "Connecting…";
       return topbar("Online", "", '<button class="icon-btn" data-act="home" aria-label="Menu">' + IC.back + "</button>", gearBtn) + '<div class="main"><div class="pane"><div class="empty" style="margin:auto">' + msg + "</div></div></div>";
     }
@@ -1901,18 +1905,28 @@
     const code = (inp ? inp.value : "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (!/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { oops("Type the room code."); return; }
     ui.osnap = null; ui.og = null; enterOnline();
-    getRoom().then((r) => r.joinRoom(code, onlineName()))
-      .then((res) => { if (!res.ok) { toast(res.message || "Couldn't join that room."); ui.view = "online"; render(); } })
-      .catch((e) => { toast(e.message); ui.view = "online"; render(); });
+    const ask = ui.joining = {};   // this try: leaving (or the next try) ends it, and then the screen is no longer ours to move
+    getRoom().then((r) => (ui.joining === ask ? r.joinRoom(code, onlineName()) : { ok: false, left: true }))
+      .then((res) => {
+        const mine = ui.joining === ask;
+        if (mine) ui.joining = null;
+        if (res.ok) return;
+        if (!res.left) toast(res.message || "Couldn't join that room.");
+        if (mine) { ui.view = "online"; render(); }
+      })
+      .catch((e) => { if (ui.joining !== ask) return; ui.joining = null; toast(e.message); ui.view = "online"; render(); });
   }
   function resumeOnline() {
     enterOnline();
     if (room && ui.osnap && ui.osnap.code) { render(); return; }
     getRoom().then((r) => r.resume()).then((ok) => {
-      if (!ok) { S.online = null; save(); ui.view = "home"; toast("That room has ended."); render(); }
+      if (ok) return;
+      if (!kitRoom()) { S.online = null; save(); toast("That room has ended."); }   // the kit still holds it: only no internet
+      ui.view = "home"; render();
     }).catch((e) => { toast(e.message); ui.view = "home"; render(); });
   }
   function leaveRoom() {
+    ui.joining = null;
     const r = room;
     const closing = ui.osnap && ui.osnap.isHost && ui.osnap.status === "lobby";
     S.online = null; save();

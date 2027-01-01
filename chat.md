@@ -1,5 +1,7 @@
 # Werewolf / Mafia — session log
 
+## 2027-01-01 — shared kits e980ca45 / 2.5.2 / 1.0.4 (builder rollout-A): copied in, three small changes around joining, leaving and reloading a room; see progress.md.
+
 ## 2026-11-27 — fit pass (builder agent, from the manager's brief)
 - **Asked** (Tim via manager): "spacing, sizing, and making sure the user can actually see the full screen and everything … go through every game … and make sure that they all are good in that aspect specifically" (full quote in progress.md).
 - **Found**: with 20 long names (11-14 letters) the name plates showed 1 letter at 320 px ("P…"), 2-3 sideways, 4-5 at 393 px, 7-9 on laptop; the 320 px "Vote out Christopherson" label was cut at both ends. Table size, odds and fonts were already fine (layout-check passed).
